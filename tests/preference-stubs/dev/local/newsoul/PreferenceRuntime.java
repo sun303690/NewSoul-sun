@@ -34,6 +34,12 @@ final class ChatTimeControls {
 final class BeautifyControls {
     static void refresh() { PreferenceRuntime.hit("beauty"); }
 }
+final class MatchControls {
+    static final String VOICE_RETRY = "voice_match_auto_retry", VOICE_HOME = "voice_match_home_button",
+            MASK_HOME = "mask_home_button";
+    static void refresh() { PreferenceRuntime.hit("match"); }
+}
+final class ChatExperienceControls { static final String MUSIC = "match_mute_background_music"; }
 final class ChatRecallControls {
     static final String ENABLED = "chat_anti_recall", STYLE = "chat_recall_style";
     static void refreshUi() { PreferenceRuntime.hit("recall"); }

@@ -24,6 +24,7 @@ allowed = {
     ('BeautifyControls.java', 'entry.getKey().setBackground('),
     ('BeautifyControls.java', 'bubble.setBackground('),
     ('BeautifyControls.java', 'bubble.setBackgroundTintList('),
+    ('MatchControls.java', 'button.setBackground('), # host floating match button
 }
 errors=[]
 for root in roots:

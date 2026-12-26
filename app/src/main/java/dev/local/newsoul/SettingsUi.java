@@ -181,7 +181,7 @@ final class SettingsUi {
 
     /** One dialog owns every category, so switching never returns focus to the feed. */
     private static final class SegmentedSettings {
-        private static final String[] NAMES = {"聊天", "广场", "主页", "广告", "美化", "其他"};
+        private static final String[] NAMES = {"聊天", "广场", "主页", "广告", "美化", "匹配", "其他"};
         private final MenuPanel shell;
         private final MenuPanel[] pages = new MenuPanel[NAMES.length];
         private final ScrollView[] scrolls = new ScrollView[NAMES.length];
@@ -371,6 +371,7 @@ final class SettingsUi {
                     case 2: SettingsHomePage.populate(page); break;
                     case 3: SettingsAdPage.populate(page); break;
                     case 4: BeautifyPage.populate(page); break;
+                    case 5: MatchPage.populate(page); break;
                     default: SettingsOtherPage.populate(page); break;
                 }
                 ScrollView scroll = new ScrollView(shell.context);

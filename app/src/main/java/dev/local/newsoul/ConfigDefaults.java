@@ -73,6 +73,9 @@ final class ConfigDefaults {
                 "chat_bubble_sent_color","chat_bubble_received_color",
                 "chat_bubble_sent_text_color","chat_bubble_received_text_color"}) optional.put(key, 0);
         optional.put("chat_bubble_style","01");
+        for (String key : new String[]{"voice_match_auto_retry","voice_match_home_button",
+                "mask_home_button"}) optional.put(key, false);
+        optional.put("new_soul_match_records_v1","[]");
         REQUIRED = Collections.unmodifiableMap(required);
         OPTIONAL = Collections.unmodifiableMap(optional);
     }
