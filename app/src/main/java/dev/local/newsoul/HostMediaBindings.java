@@ -25,6 +25,9 @@ final class HostMediaBindings {
     }
 
     static Method video(ClassLoader loader) throws Exception {
+        if (HostBindings.uses647Bindings(loader))
+            return HostBindings.method(loader.loadClass("cn.soulapp.android.square.utils.p2"),
+                    "b", void.class, true, String.class, Context.class, long.class, boolean.class);
         if (HostBindings.uses643Bindings(loader))
             return HostBindings.method(loader.loadClass("cn.soulapp.android.square.utils.o2"),
                     "b", void.class, true, String.class, Context.class, long.class, boolean.class);

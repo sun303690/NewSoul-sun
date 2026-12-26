@@ -22,7 +22,16 @@ final class HostBindings {
         return parent != null && parent.getName().equals(
                 "cn.soulapp.android.component.chat.fragment.BaseConversationFragment");
     }
+    /** Soul 6.47 moved the sender manager from R to T (R now holds a timing helper). */
+    static boolean uses647Bindings(ClassLoader loader) {
+        try {
+            return loader.loadClass(FRAGMENT).getDeclaredField("T").getType().getName().equals(SENDER_643);
+        } catch (ReflectiveOperationException missing) {
+            return false;
+        }
+    }
     static boolean uses643Bindings(ClassLoader loader) {
+        if (uses647Bindings(loader)) return true;
         try {
             return loader.loadClass(FRAGMENT).getDeclaredField("R").getType().getName().equals(SENDER_643);
         } catch (ReflectiveOperationException missing) {
@@ -38,6 +47,7 @@ final class HostBindings {
         Class<?> manager = loader.loadClass("cn.soulapp.imlib.ChatManager");
         Class<?> im = loader.loadClass(MESSAGE);
         Class<?>[] args = retryArgument ? new Class<?>[]{im, boolean.class} : new Class<?>[]{im};
+        if (uses647Bindings(loader)) return method(manager, retryArgument ? "C0" : "B0", void.class, false, args);
         if (uses643Bindings(loader)) return method(manager, retryArgument ? "A0" : "z0", void.class, false, args);
         try { return method(manager, retryArgument ? "p0" : "o0", void.class, false, args); }
         catch (NoSuchMethodException missing) {
@@ -99,10 +109,12 @@ final class HostBindings {
                 void.class, false, java.util.List.class);
     }
     static Class<?> hotSplashCallback(ClassLoader loader, boolean legacy) throws ClassNotFoundException {
-        return loader.loadClass(legacy ? "o5.c$a" : uses643Bindings(loader) ? "wc.e$a" : "tc.e$a");
+        return loader.loadClass(legacy ? "o5.c$a" : uses647Bindings(loader) ? "vc.e$a" : uses643Bindings(loader) ? "wc.e$a" : "tc.e$a");
     }
     static Method shareRestriction(Class<?> sheet, boolean legacy) throws Exception {
-        return method(sheet, legacy ? "P0" : uses643Bindings(sheet.getClassLoader()) ? "s0" : "r0",
+        ClassLoader loader = sheet.getClassLoader();
+        return method(sheet, legacy ? "P0" : uses647Bindings(loader) ? "D0"
+                : uses643Bindings(loader) ? "s0" : "r0",
                 legacy ? boolean.class : void.class, false);
     }
     static Method settingsPageLoader(ClassLoader loader, boolean legacy) throws Exception {
@@ -206,8 +218,10 @@ final class HostBindings {
             Class<?> fields = legacy ? fragmentType.getSuperclass() : fragmentType;
             userType = loader.loadClass(USER); conversationType = loader.loadClass(CONVERSATION);
             peer = field(fields, legacy ? "D" : "L", String.class);
-            sender = field(fields, legacy ? "I" : uses643Bindings(loader) ? "R" : "Q", senderType);
-            user = field(fields, legacy ? "G" : "O", userType); encryptedId = field(userType, "userIdEcpt", String.class);
+            sender = field(fields, legacy ? "I" : uses647Bindings(loader) ? "T"
+                    : uses643Bindings(loader) ? "R" : "Q", senderType);
+            user = field(fields, legacy ? "G" : uses647Bindings(loader) ? "P" : "O", userType);
+            encryptedId = field(userType, "userIdEcpt", String.class);
             senderFragment = field(senderType, "a", fragmentType);
             conversation = uniqueField(fragmentType, conversationType);
             resumed = inheritedMethod(fragmentType, "isResumed", boolean.class);
@@ -230,6 +244,7 @@ final class HostBindings {
         Class<?> owner = loader.loadClass("cn.soulapp.android.component.chat.ConversationActivity");
         Class<?> fragment = loader.loadClass("androidx.fragment.app.Fragment");
         if (legacyChat(loader)) return method(owner, "r", fragment, false);
+        if (uses647Bindings(loader)) return method(owner, "G", fragment, false);
         if (uses643Bindings(loader)) return method(owner, "A", fragment, false);
         try { return method(owner, "y", fragment, false); }
         catch (ReflectiveOperationException changed) { return method(owner, "z", fragment, false); }
@@ -254,18 +269,23 @@ final class HostBindings {
     }
     static Method voiceSend(ClassLoader loader) throws Exception {
         Class<?> sender = sender(loader);
-        return method(sender, sender.getName().equals(LEGACY_SENDER) ? "V1" : "q2", void.class, false,
+        String name = uses647Bindings(loader) ? "B2"
+                : sender.getName().equals(LEGACY_SENDER) ? "V1" : "q2";
+        return method(sender, name, void.class, false,
                 String.class, int.class, loader.loadClass(MESSAGE));
     }
     static Method textSend(ClassLoader loader) throws Exception {
         Class<?> sender = sender(loader);
-        return method(sender, sender.getName().equals(LEGACY_SENDER) ? "L1" : "Y1", void.class, false,
+        String name = uses647Bindings(loader) ? "f2"
+                : sender.getName().equals(LEGACY_SENDER) ? "L1" : "Y1";
+        return method(sender, name, void.class, false,
                 String.class, loader.loadClass(KEYBOARD), loader.loadClass(USER));
     }
     static Field keyboard(ClassLoader loader) throws Exception {
         Class<?> owner = loader.loadClass(FRAGMENT);
         boolean legacy = legacyChat(loader);
-        Field f = (legacy ? owner.getSuperclass() : owner).getDeclaredField(legacy ? "j" : "s");
+        String name = legacy ? "j" : uses647Bindings(loader) ? "t" : "s";
+        Field f = (legacy ? owner.getSuperclass() : owner).getDeclaredField(name);
         if (Modifier.isStatic(f.getModifiers()) || !loader.loadClass(KEYBOARD).isAssignableFrom(f.getType()))
             throw new ContractFailure(FRAGMENT + ".s keyboard signature");
         f.setAccessible(true); return f;
@@ -339,6 +359,7 @@ final class HostBindings {
     }
     private static Method modernBubbleLongClick(Class<?> fragment, Class<?> message, Class<?> view)
             throws NoSuchMethodException {
+        if (uses647Bindings(fragment.getClassLoader())) return fragment.getDeclaredMethod("td", view, message, int.class);
         if (uses643Bindings(fragment.getClassLoader())) return fragment.getDeclaredMethod("Tc", view, message, int.class);
         try { return fragment.getDeclaredMethod("ac", view, message, int.class); }
         catch (NoSuchMethodException changed) { return fragment.getDeclaredMethod("hc", view, message, int.class); }
@@ -380,7 +401,9 @@ final class HostBindings {
         Welfare(ClassLoader loader) throws Exception {
             Class<?> owner;
             String modelName;
-            if (uses643Bindings(loader)) {
+            if (uses647Bindings(loader)) {
+                owner = loader.loadClass("py.w"); modelName = "ty.a";
+            } else if (uses643Bindings(loader)) {
                 owner = loader.loadClass("ry.w"); modelName = "vy.a";
             } else {
                 try { owner = loader.loadClass("vy.w"); modelName = "zy.a"; }

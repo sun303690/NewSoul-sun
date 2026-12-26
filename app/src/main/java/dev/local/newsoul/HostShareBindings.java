@@ -15,14 +15,16 @@ final class HostShareBindings {
     final Method[] clickCallers;
     HostShareBindings(ClassLoader loader) throws Exception {
         legacy = HostBindings.legacyChat(loader);
+        boolean abi647 = HostBindings.uses647Bindings(loader);
         sheet = loader.loadClass("cn.soulapp.android.square.SeedsShareDialogFragment");
         base = loader.loadClass("cn.soulapp.android.square.BaseSeedsDialogFragment");
         operation = loader.loadClass(base.getName() + "$Operate");
-        post = field(sheet, legacy ? "B" : "E");
-        user = field(sheet, legacy ? "A" : "D");
-        kind = field(sheet, legacy ? "z" : "C");
+        post = field(sheet, legacy ? "B" : abi647 ? "F" : "E");
+        user = field(sheet, legacy ? "A" : abi647 ? "E" : "D");
+        kind = field(sheet, legacy ? "z" : abi647 ? "D" : "C");
         actions = field(base, legacy ? "n" : "q");
-        click = sheet.getDeclaredMethod(legacy ? "l0" : HostBindings.uses643Bindings(loader) ? "Q0" : "P0", operation, android.view.View.class, int.class);
+        click = sheet.getDeclaredMethod(legacy ? "l0" : abi647 ? "g1"
+                : HostBindings.uses643Bindings(loader) ? "Q0" : "P0", operation, android.view.View.class, int.class);
         adapter = loader.loadClass(legacy ? "uo.d" : "cn.soulapp.android.square.adapter.TypeAdapter");
         holder = loader.loadClass(adapter.getName() + "$a");
         if (legacy) {

@@ -40,9 +40,12 @@ final class HostAdBindings {
         slotId = slot.getDeclaredMethod(legacy ? "c" : "b");
         if (slotId.getReturnType() != String.class) throw new NoSuchMethodException("ad slot identity");
         abi643 = HostBindings.uses643Bindings(loader);
+        boolean abi647 = HostBindings.uses647Bindings(loader);
         loaders = legacy ? new String[][] {
                 {"c4.c", "a", "b", "e"}, {"g4.d", "a", "b", "f"},
                 {"e4.g", "b", "c", "a"}
+        } : abi647 ? new String[][] {
+                {"jb.e", "a", "b", "e"}, {"mb.d", "a", "c", "b"}, {"lb.h", "b", "c", "a"}
         } : abi643 ? new String[][] {
                 {"kb.e", "a", "b", "e"}, {"nb.d", "a", "c", "b"}, {"mb.h", "b", "c", "a"}
         } : new String[][] {

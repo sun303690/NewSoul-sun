@@ -73,6 +73,7 @@ final class MessageForwardControls {
     private void installHooks(XposedModule module,ClassLoader loader)throws Exception {
         legacy = HostBindings.legacyChat(loader);
         boolean abi643 = HostBindings.uses643Bindings(loader);
+        boolean abi647 = HostBindings.uses647Bindings(loader);
         selector=loader.loadClass("cn.soulapp.android.component.chat.SelectConversationActivity");
         Class<?> dialog=loader.loadClass(legacy ? "cn.soulapp.android.component.chat.dialog.s0" : "cn.soulapp.android.component.chat.dialog.j1");
         confirmListener=loader.loadClass("cn.soulapp.android.chat.listener.OnClickConfirmListener");
@@ -86,11 +87,11 @@ final class MessageForwardControls {
         createMessage=HostBindings.messageMethod(message,"createChatSendMsg",chat,String.class);
         Class<?> imManager=HostBindings.imManager(loader, legacy);
         getImManager=imManager.getMethod(legacy ? "t" : "v");getChatManager=imManager.getMethod(legacy ? "n" : "o");
-        deliver=loader.loadClass("cn.soulapp.imlib.ChatManager").getMethod(legacy ? "b0" : abi643 ? "B0" : "q0",message);
+        deliver=loader.loadClass("cn.soulapp.imlib.ChatManager").getMethod(legacy ? "b0" : abi647 ? "D0" : abi643 ? "B0" : "q0",message);
         Class<?> presenter=HostSymbols.recipientPresenter(loader);
         toggleRecipient=legacy ? presenter.getMethod("s1",int.class)
-                : presenter.getMethod(abi643 ? "Z2" : "g2",loader.loadClass("cn.soulapp.android.chat.bean.UserConversation"));
-        selectedRecipients=presenter.getMethod(legacy ? "Z" : abi643 ? "J0" : "m0");
+                : presenter.getMethod(abi647 ? "h3" : abi643 ? "Z2" : "g2",loader.loadClass("cn.soulapp.android.chat.bean.UserConversation"));
+        selectedRecipients=presenter.getMethod(legacy ? "Z" : abi647 ? "O0" : abi643 ? "J0" : "m0");
         if (legacy) { presenterRows=presenter.getDeclaredField("p"); presenterRows.setAccessible(true); }
         Class<?> adapterClass=loader.loadClass("cn.soulapp.android.component.chat.adapter.ConversationAdapter");
         adapterClass.getMethod("k",boolean.class);
@@ -155,7 +156,7 @@ final class MessageForwardControls {
         module.deoptimize(init);
         // Every native completion path of this marked picker is redirected; ordinary Soul shares are untouched.
         for(Method method:new Method[]{selector.getDeclaredMethod(abi643 ? "G" : "E", View.class),
-                selector.getDeclaredMethod(abi643 ? "U" : "S")}) {
+                selector.getDeclaredMethod(abi647 ? "V" : abi643 ? "U" : "S")}) {
             module.hook(method).setId("new-soul/message-forward-complete-"+method.getName())
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE).intercept(chain->{
                         Activity activity=(Activity)chain.getThisObject();

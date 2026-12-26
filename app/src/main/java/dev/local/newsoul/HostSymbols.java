@@ -148,7 +148,7 @@ final class HostSymbols {
 
     static Class<?> chatPresenter(ClassLoader loader) throws Exception {
         return loader.loadClass("cn.soulapp.android.component.chat.fragment.ConversationFragment")
-                .getDeclaredField("E").getType();
+                .getDeclaredField(HostBindings.uses647Bindings(loader) ? "F" : "E").getType();
     }
 
     static Class<?> recipientPresenter(ClassLoader loader) throws Exception {

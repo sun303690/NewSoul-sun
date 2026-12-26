@@ -185,8 +185,9 @@ final class ProfileBookmarkControls {
     private static Object boundProfileTarget(Object dialog,Activity activity,Class<?> base,
             Class<?> sheet,Class<?> userType,ClassLoader loader) throws Exception {
         boolean legacy = HostBindings.legacyChat(loader);
+        boolean abi647 = HostBindings.uses647Bindings(loader);
         int title=activity.getResources().getIdentifier("dialog_user_settings","string",activity.getPackageName());
-        if (title==0 || field(sheet,legacy ? "L" : "Q").getInt(dialog)!=title
+        if (title==0 || field(sheet,legacy ? "L" : abi647 ? "R" : "Q").getInt(dialog)!=title
                 || (!legacy && !"HomePage_TAMain".equals(field(base,"n").get(dialog)))) return null;
         Object listener=field(base,legacy ? "o" : "r").get(dialog);
         if (listener==null) return null;
@@ -201,7 +202,7 @@ final class ProfileBookmarkControls {
         if (owner==null || call(owner,"getActivity")!=activity) return null;
         Object target=ProfileBookmarkTargetRules.uniqueValue(owner,userType);
         if (target==null) return null;
-        Object currentPost=field(sheet,legacy ? "B" : "E").get(dialog);
+        Object currentPost=field(sheet,legacy ? "B" : abi647 ? "F" : "E").get(dialog);
         // A profile without posts still has this settings menu. Only an existing
         // post needs the additional author check; the bound page supplies its user.
         String author=currentPost==null?null:(String)field(currentPost.getClass(),"authorIdEcpt").get(currentPost);
