@@ -147,8 +147,16 @@ final class HostSymbols {
     }
 
     static Class<?> chatPresenter(ClassLoader loader) throws Exception {
-        return loader.loadClass("cn.soulapp.android.component.chat.fragment.ConversationFragment")
-                .getDeclaredField(HostBindings.uses647Bindings(loader) ? "F" : "E").getType();
+        Class<?> fragment = loader.loadClass("cn.soulapp.android.component.chat.fragment.ConversationFragment");
+        // Soul 6.47 moves the chat presenter to F and puts a sensor listener in E.
+        boolean abi647;
+        try {
+            abi647 = fragment.getDeclaredField("T").getType().getName()
+                    .equals("cn.soulapp.android.component.chat.utils.f5");
+        } catch (ReflectiveOperationException missing) {
+            abi647 = false;
+        }
+        return fragment.getDeclaredField(abi647 ? "F" : "E").getType();
     }
 
     static Class<?> recipientPresenter(ClassLoader loader) throws Exception {
