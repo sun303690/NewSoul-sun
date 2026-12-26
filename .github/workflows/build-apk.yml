@@ -45,6 +45,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-java@v4
         with:
@@ -81,6 +83,28 @@ jobs:
           fi
           chmod 600 "$KS" "$PF"
 
+      - name: Bump version
+        id: version
+        run: |
+          set -euo pipefail
+          BASE_COMMIT=e4ead7c
+          DELTA=$(git rev-list --count "${BASE_COMMIT}..HEAD" || echo 1)
+          if [ "$DELTA" -lt 1 ]; then DELTA=1; fi
+          VERSION="1.50.$((2 + DELTA))"
+          CODE=$((337 + DELTA))
+          python3 - "$VERSION" "$CODE" <<'PY'
+          import pathlib, re, sys
+          version, code = sys.argv[1], sys.argv[2]
+          path = pathlib.Path('app/build.gradle.kts')
+          text = path.read_text()
+          text = re.sub(r'versionCode = \d+', f'versionCode = {code}', text, count=1)
+          text = re.sub(r'versionName = "[^"]+"', f'versionName = "{version}"', text, count=1)
+          path.write_text(text)
+          PY
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "code=${CODE}" >> "$GITHUB_OUTPUT"
+          echo "Building New Soul ${VERSION} (versionCode ${CODE})"
+
       - name: Build
         run: bash build-sdk.sh public
 
@@ -109,6 +133,7 @@ jobs:
           SHA: ${{ github.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           RN: ${{ github.run_number }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
           if [ -n "${TAG_INPUT:-}" ]; then tag="$TAG_INPUT"
@@ -118,6 +143,7 @@ jobs:
           {
             echo "NewSoul 自动构建（${BRANCH} @ ${SHA:0:7}）"
             echo
+            echo "- 模块版本：${VERSION}"
             echo "- 构建流水线：${RUN_URL}"
             echo "- 构建入口：\`build-sdk.sh public\`（javac 17 + R8 + aapt2 + apksigner）"
             if [ "${OFFICIAL}" = "true" ]; then
