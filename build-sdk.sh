@@ -88,6 +88,9 @@ with zipfile.ZipFile(out / 'unsigned.apk', 'a', zipfile.ZIP_DEFLATED) as apk:
         for path in sorted(root.rglob('*')):
             if path.is_file():
                 apk.write(path, str(path.relative_to(root)))
+    vsoul = Path('app/src/main/assets/vsoul.dex')
+    if vsoul.is_file():
+        apk.write(vsoul, 'assets/vsoul.dex')
 PY
 "$BT/zipalign" -P 16 -f 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
 "$BT/apksigner" sign --ks "$SIGNING_KEYSTORE" --ks-type PKCS12 \
