@@ -66,7 +66,8 @@ final class AiOfficialSuggestionTrigger {
             Method positionOf = scene.getMethod("a");
             Method entering = HostBindings.officialSuggestionEntry(fragment);
             Method getActivity = fragment.getMethod("getActivity");
-            Method opening = prologue.getDeclaredMethod("r", privilege, boolean.class, String.class, position);
+            Method opening = prologue.getDeclaredMethod(HostBindings.uses647Bindings(loader) ? "A" : "r",
+                    privilege, boolean.class, String.class, position);
             Field sourceMenu = prologue.getDeclaredField("a");
             sourceMenu.setAccessible(true);
             Method getFragment = menu.getMethod("getConversationFragment$cpnt_chat_release");
