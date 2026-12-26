@@ -284,6 +284,12 @@ final class AiReplyUi {
         });
         SettingsUi.buttonSemantics(clear);
         panel.body.addView(clear);
+        if (model.isCustom()) {
+            TextView fetchModels = button(panel, "自动获取模型", () ->
+                    fetchModels(activity, endpoint, modelName, key, model));
+            SettingsUi.buttonSemantics(fetchModels);
+            panel.body.addView(fetchModels);
+        }
         panel.protectDraft(() -> clearOnSave[0] || !initialKey.equals(key.getText().toString())
                 || (endpoint != null && (!initialEndpoint.equals(endpoint.getText().toString())
                 || !initialModel.equals(modelName.getText().toString()))));
@@ -311,6 +317,43 @@ final class AiReplyUi {
             }
         });
         panel.dialog.setOnDismissListener(d -> key.setText(""));
+    }
+
+    private static void fetchModels(Activity activity, EditText endpoint, EditText modelName,
+            EditText key, AiModelConfig model) {
+        String address = endpoint.getText().toString().trim();
+        try { AiModelConfig.normalizeEndpoint(address); }
+        catch (IllegalArgumentException error) { endpoint.setError(error.getMessage()); return; }
+        String apiKey = key.getText().toString().trim();
+        if (apiKey.isEmpty()) {
+            try { apiKey = AiReplyConfig.readKey(activity, model); } catch (Exception ignored) { }
+        }
+        final String finalKey = apiKey == null ? "" : apiKey;
+        new Thread(() -> {
+            List<String> ids = null;
+            String failure = null;
+            try { ids = AiModelList.fetch(address, finalKey); }
+            catch (Exception error) { failure = error.getMessage(); }
+            final List<String> result = ids;
+            final String error = failure;
+            MAIN.post(() -> {
+                if (activity.isFinishing() || activity.isDestroyed()) return;
+                if (result == null || result.isEmpty()) {
+                    toast(activity, "获取模型列表失败" + (error == null ? "" : "：" + error));
+                    return;
+                }
+                String current = modelName.getText().toString().trim();
+                if (result.size() == 1 || result.contains(current)) {
+                    modelName.setText(result.get(0));
+                    toast(activity, "已自动填入模型：" + result.get(0));
+                    return;
+                }
+                new AlertDialog.Builder(activity).setTitle("选择模型")
+                        .setItems(result.toArray(new String[0]),
+                                (dialog, which) -> modelName.setText(result.get(which)))
+                        .setNegativeButton("取消", null).show();
+            });
+        }, "newsoul-model-list").start();
     }
 
     private static void showProfileEditor(Activity activity, boolean dark) {
