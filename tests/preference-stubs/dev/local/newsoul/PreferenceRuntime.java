@@ -31,6 +31,9 @@ final class ChatTimeControls {
     static final String ENABLED = "chat_time_format_enabled_v1", EVERY = "chat_time_every_message_v1", FORMAT = "chat_time_format_v1";
     static void refreshUi() { PreferenceRuntime.hit("time"); }
 }
+final class BeautifyControls {
+    static void refresh() { PreferenceRuntime.hit("beauty"); }
+}
 final class ChatRecallControls {
     static final String ENABLED = "chat_anti_recall", STYLE = "chat_recall_style";
     static void refreshUi() { PreferenceRuntime.hit("recall"); }
