@@ -193,7 +193,7 @@ final class HostBindings {
             boolean legacy = false;
             try { owner = loader.loadClass("cn.soulapp.android.client.component.middle.platform.utils.user.a"); }
             catch (ClassNotFoundException missing) { owner = loader.loadClass("l9.a"); legacy = true; }
-            mine = method(owner, legacy ? "r" : "v", model, true);
+            mine = method(owner, legacy ? "r" : uses647Bindings(loader) ? "w" : "v", model, true);
             // Mine inherits this field in some supported hosts; resolve its actual declaration.
             encryptedId = inheritedField(model, "userIdEcpt", String.class);
         }

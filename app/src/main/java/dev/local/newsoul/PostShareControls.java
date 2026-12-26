@@ -23,7 +23,12 @@ final class PostShareControls {
             boolean legacy;
             try { post = HostBindings.field(dialog, "E", postType); legacy = false; }
             catch (NoSuchFieldException | HostBindings.ContractFailure absent) {
-                post = HostBindings.field(dialog, "B", postType); legacy = true;
+                // Soul 6.47 moved the Post field from E to F (E now holds the current User).
+                if (HostBindings.uses647Bindings(loader)) {
+                    post = HostBindings.field(dialog, "F", postType); legacy = false;
+                } else {
+                    post = HostBindings.field(dialog, "B", postType); legacy = true;
+                }
             }
             Field currentPost = post;
             boolean legacyGate = legacy;
