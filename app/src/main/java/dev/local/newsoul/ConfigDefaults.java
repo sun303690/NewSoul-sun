@@ -76,6 +76,12 @@ final class ConfigDefaults {
         for (String key : new String[]{"voice_match_auto_retry","voice_match_home_button",
                 "mask_home_button"}) optional.put(key, false);
         optional.put("new_soul_match_records_v1","[]");
+        for (String key : new String[]{"match_greeting_enabled","match_custom_greeting",
+                "match_custom_question","square_show_comment_button"}) optional.put(key, false);
+        optional.put("match_greeting_mode","candidates");
+        optional.put("match_custom_greeting_mode","random");
+        optional.put("match_custom_greeting_items","");
+        optional.put("match_custom_greeting_index",0);
         REQUIRED = Collections.unmodifiableMap(required);
         OPTIONAL = Collections.unmodifiableMap(optional);
     }

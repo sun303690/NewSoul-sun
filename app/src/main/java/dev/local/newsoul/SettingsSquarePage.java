@@ -35,6 +35,9 @@ final class SettingsSquarePage {
                 "", foreground, secondary);
         bindAvailability(panel, registrationDays, () -> HostAccountHttp.ready && SquareFeedFilter.ready);
         FeedLabelStyleUi.attach(panel, body, ipLocation, registrationDays);
+        MenuSwitch commentButton = addSwitch(body, prefs, SquareCommentButton.ENABLED, "显示广场评论按钮",
+                "在帖子动作栏注入「评」按钮，点击调用 Soul 原生评论入口", foreground, secondary);
+        bindAvailability(panel, commentButton, () -> SquareCommentButton.ready);
         body = section(panel, "帖子筛选");
         MenuSwitch enabled = addSwitch(body, prefs, SquareFeedFilter.ENABLED, "按性别筛选",
                 ""

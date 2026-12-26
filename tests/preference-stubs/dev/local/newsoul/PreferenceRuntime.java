@@ -40,6 +40,10 @@ final class MatchControls {
     static void refresh() { PreferenceRuntime.hit("match"); }
 }
 final class ChatExperienceControls { static final String MUSIC = "match_mute_background_music"; }
+final class SquareCommentButton {
+    static final String ENABLED = "square_show_comment_button";
+    static void refresh() { PreferenceRuntime.hit("comment"); }
+}
 final class ChatRecallControls {
     static final String ENABLED = "chat_anti_recall", STYLE = "chat_recall_style";
     static void refreshUi() { PreferenceRuntime.hit("recall"); }

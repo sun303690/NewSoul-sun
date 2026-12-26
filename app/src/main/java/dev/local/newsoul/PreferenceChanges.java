@@ -94,7 +94,8 @@ final class PreferenceChanges {
             beauty |= key.startsWith("chat_list_") || key.startsWith("private_chat_background_")
                     || key.startsWith("chat_bubble_");
             match |= MatchControls.VOICE_RETRY.equals(key) || MatchControls.VOICE_HOME.equals(key)
-                    || MatchControls.MASK_HOME.equals(key) || ChatExperienceControls.MUSIC.equals(key);
+                    || MatchControls.MASK_HOME.equals(key) || ChatExperienceControls.MUSIC.equals(key)
+                    || key.startsWith("match_") || "square_show_comment_button".equals(key);
         }
         return (ads ? ADS : 0) | (feed ? FEED : 0) | (order ? ORDER : 0) | (account ? ACCOUNT : 0)
                 | (disguise ? DISGUISE : 0) | (time ? TIME : 0) | (recall ? RECALL : 0)
@@ -110,7 +111,7 @@ final class PreferenceChanges {
         if ((effects & TIME) != 0) ChatTimeControls.refreshUi();
         if ((effects & RECALL) != 0) ChatRecallControls.refreshUi();
         if ((effects & BEAUTY) != 0) BeautifyControls.refresh();
-        if ((effects & MATCH) != 0) MatchControls.refresh();
+        if ((effects & MATCH) != 0) { MatchControls.refresh(); SquareCommentButton.refresh(); }
     }
 
     private PreferenceChanges() {}

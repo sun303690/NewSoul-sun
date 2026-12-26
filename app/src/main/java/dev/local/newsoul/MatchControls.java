@@ -494,6 +494,22 @@ final class MatchControls {
 
     // -------------------------------------------------------------- helpers
 
+    /** Sends a plain text message through Soul's ordinary send path for the current chat. */
+    static boolean sendText(Activity activity, String text) {
+        if (activity == null || isEmpty(text)) return false;
+        try {
+            ClassLoader loader = activity.getClassLoader();
+            HostBindings.Chat chat = new HostBindings.Chat(loader);
+            Object fragment = HostBindings.currentFragment(loader).invoke(activity);
+            if (fragment == null || !chat.fragmentType.isInstance(fragment)) return false;
+            Object sender = chat.sender.get(fragment);
+            Object keyboard = HostBindings.keyboard(loader).get(fragment);
+            Object user = chat.user.get(fragment);
+            HostBindings.textSend(loader).invoke(sender, text, keyboard, user);
+            return true;
+        } catch (Throwable error) { Log.w(TAG, "send text failed", error); return false; }
+    }
+
     private static void openHome(Context context, String ecpt) {
         if (isEmpty(ecpt) || hostLoader == null) return;
         try {

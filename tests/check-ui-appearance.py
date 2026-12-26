@@ -25,6 +25,8 @@ allowed = {
     ('BeautifyControls.java', 'bubble.setBackground('),
     ('BeautifyControls.java', 'bubble.setBackgroundTintList('),
     ('MatchControls.java', 'button.setBackground('), # host floating match button
+    ('MatchGreetingControls.java', 'send.setBackground('), # host question footer send chip
+    ('SquareCommentButton.java', 'button.setBackground('), # host square comment button
 }
 errors=[]
 for root in roots:
