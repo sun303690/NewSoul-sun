@@ -13,7 +13,7 @@ import java.util.Set;
 /** Persist user configuration before coordinating its runtime effects. Reading UI is separate. */
 final class PreferenceChanges {
     private static final int ADS = 1, FEED = 2, ORDER = 4, ACCOUNT = 8;
-    private static final int DISGUISE = 16, TIME = 32, RECALL = 64;
+    private static final int DISGUISE = 16, TIME = 32, RECALL = 64, BEAUTY = 128;
     private static final class MainThread {
         static final Handler HANDLER = new Handler(Looper.getMainLooper());
     }
@@ -76,7 +76,7 @@ final class PreferenceChanges {
 
     private static int effects(Set<String> keys) {
         boolean ads = false, feed = false, order = false, account = false;
-        boolean disguise = false, time = false, recall = false;
+        boolean disguise = false, time = false, recall = false, beauty = false;
         for (String key : keys) {
             if (key.startsWith("ad_") || "block_splash".equals(key))
                 for (String[] item : AdControls.ITEMS) if (item[0].equals(key)) { ads = true; break; }
@@ -91,9 +91,12 @@ final class PreferenceChanges {
                     || key.startsWith(FollowDisguiseControls.VISITOR) || key.startsWith(FollowDisguiseControls.DAYS);
             time |= ChatTimeControls.ENABLED.equals(key) || ChatTimeControls.EVERY.equals(key) || ChatTimeControls.FORMAT.equals(key);
             recall |= ChatRecallControls.ENABLED.equals(key) || ChatRecallControls.STYLE.equals(key);
+            beauty |= key.startsWith("chat_list_") || key.startsWith("private_chat_background_")
+                    || key.startsWith("chat_bubble_");
         }
         return (ads ? ADS : 0) | (feed ? FEED : 0) | (order ? ORDER : 0) | (account ? ACCOUNT : 0)
-                | (disguise ? DISGUISE : 0) | (time ? TIME : 0) | (recall ? RECALL : 0);
+                | (disguise ? DISGUISE : 0) | (time ? TIME : 0) | (recall ? RECALL : 0)
+                | (beauty ? BEAUTY : 0);
     }
 
     private static void refresh(int effects) {
@@ -104,6 +107,7 @@ final class PreferenceChanges {
         if ((effects & DISGUISE) != 0) FollowDisguiseControls.refresh();
         if ((effects & TIME) != 0) ChatTimeControls.refreshUi();
         if ((effects & RECALL) != 0) ChatRecallControls.refreshUi();
+        if ((effects & BEAUTY) != 0) BeautifyControls.refresh();
     }
 
     private PreferenceChanges() {}

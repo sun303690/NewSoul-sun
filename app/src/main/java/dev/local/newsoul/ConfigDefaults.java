@@ -65,6 +65,14 @@ final class ConfigDefaults {
         optional.put("ai_reply_auto_suggestions_v1",false);
         optional.put("ai_reply_profile_v1","");
         optional.put("ai_reply_model_v1","");
+        // Beautify (wallpapers, list text colors, bubble styles); 0 means "not set".
+        for (String key : new String[]{"chat_list_background_enabled","chat_list_background_top_bar",
+                "private_chat_background_enabled","chat_bubble_style_enabled"}) optional.put(key, false);
+        for (String key : new String[]{"chat_list_background_blur","private_chat_background_blur",
+                "chat_list_name_color","chat_list_preview_color","chat_list_time_color",
+                "chat_bubble_sent_color","chat_bubble_received_color",
+                "chat_bubble_sent_text_color","chat_bubble_received_text_color"}) optional.put(key, 0);
+        optional.put("chat_bubble_style","01");
         REQUIRED = Collections.unmodifiableMap(required);
         OPTIONAL = Collections.unmodifiableMap(optional);
     }

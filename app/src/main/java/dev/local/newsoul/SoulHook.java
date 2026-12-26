@@ -55,6 +55,7 @@ public final class SoulHook extends XposedModule {
         AccountAutomationControls.install(this);
         ForegroundNotificationControls.install(this);
         ChatTimeControls.install(this, param.getClassLoader());
+        BeautifyControls.install(this, param.getClassLoader());
         SoulUpdateControls.install(this, param.getClassLoader());
         TeenagePopupControls.install(this, param.getClassLoader());
         ChatRepeatControls.install(this, param.getClassLoader());

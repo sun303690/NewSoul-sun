@@ -15,6 +15,15 @@ allowed = {
     ('GamePicker.java', 'window.setBackgroundDrawableResource(android.R.color.transparent)'),
     ('RecallMessageStyle.java', 'message.setBackgroundResource('), # host message bubble
     ('RecallMessageStyle.java', 'portrait.setBackground('), # native circular avatar outline
+    # VSoul-style chat wallpaper/bubble injection targets host views, not module surfaces.
+    ('BeautifyControls.java', 'page.setBackground('),
+    ('BeautifyControls.java', 'list.setBackground('),
+    ('BeautifyControls.java', 'v.setBackground(null)'),
+    ('BeautifyControls.java', 'state.bgView.setBackground(null)'),
+    ('BeautifyControls.java', 'bgView.setBackground(bg)'),
+    ('BeautifyControls.java', 'entry.getKey().setBackground('),
+    ('BeautifyControls.java', 'bubble.setBackground('),
+    ('BeautifyControls.java', 'bubble.setBackgroundTintList('),
 }
 errors=[]
 for root in roots:
