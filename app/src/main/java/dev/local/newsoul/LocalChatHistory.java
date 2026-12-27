@@ -61,18 +61,32 @@ final class LocalChatHistory {
 
     static Result read(ClassLoader loader, String sessionId) throws Exception {
         Class<?> type = loader.loadClass("cn.soulapp.imlib.database.ChatDbManager");
-        Object db = type.getMethod("z").invoke(null);
-        Method count = type.getMethod("A", int.class, String.class);
-        Method all = type.getMethod("Z", int.class, String.class, String.class, long.class,
-                int.class, int.class, List.class, boolean.class);
+        Object db;
+        Method count;
+        Method all;
+        try {
+            db = type.getMethod("z").invoke(null);
+            count = type.getMethod("A", int.class, String.class);
+            all = type.getMethod("Z", int.class, String.class, String.class, long.class,
+                    int.class, int.class, List.class, boolean.class);
+        } catch (NoSuchMethodException oldNames) {
+            // Soul 6.47 renamed ChatDbManager helpers: z->A, count A->B, query Z->b0.
+            db = type.getMethod("A").invoke(null);
+            count = type.getMethod("B", int.class, String.class);
+            all = type.getMethod("b0", int.class, String.class, String.class, long.class,
+                    int.class, int.class, List.class, boolean.class);
+        }
+        final Object database = db;
+        final Method countMethod = count;
+        final Method allMethod = all;
         return read(new Source() {
             Object gson;
             Method toJson;
-            public long count() throws Exception { return ((Number) count.invoke(db, 0, sessionId)).longValue(); }
+            public long count() throws Exception { return ((Number) countMethod.invoke(database, 0, sessionId)).longValue(); }
             public List<?> allVisible() throws Exception {
                 // Verified host contract: no cursor and limit=-1 reads the entire visible
                 // timeline on both Room and ObjectBox; it never requests cloud roaming.
-                return (List<?>) all.invoke(db, 0, sessionId, null, 0L, -1, 2, null, false);
+                return (List<?>) allMethod.invoke(database, 0, sessionId, null, 0L, -1, 2, null, false);
             }
             public String id(Object message) throws Exception {
                 Object value = message.getClass().getMethod("getMsgId").invoke(message);
