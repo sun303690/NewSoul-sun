@@ -935,9 +935,17 @@ final class AiChatContext {
         Throwable cause = error;
         while (cause instanceof java.lang.reflect.InvocationTargetException && cause.getCause() != null)
             cause = cause.getCause();
+        StringBuilder out = new StringBuilder(cause.getClass().getSimpleName());
         String message = cause.getMessage();
-        if (message != null && message.length() > 160) message = message.substring(0, 160);
-        return cause.getClass().getSimpleName() + (message == null ? "" : ": " + message);
+        if (message != null)
+            out.append(": ").append(message.length() > 160 ? message.substring(0, 160) : message);
+        StackTraceElement[] trace = cause.getStackTrace();
+        for (int i = 0; i < trace.length && i < 8; i++) {
+            StackTraceElement frame = trace[i];
+            out.append(" @ ").append(frame.getClassName()).append('.').append(frame.getMethodName())
+                    .append(':').append(frame.getLineNumber());
+        }
+        return out.toString();
     }
 
     private static long number(Object value) { return ((Number) value).longValue(); }
