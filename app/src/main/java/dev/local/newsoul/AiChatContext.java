@@ -221,10 +221,10 @@ final class AiChatContext {
                             } catch (Exception error) { fail("本地聊天整理失败，请重新采集"); }
                         });
                     } catch (Throwable error) {
-                        android.util.Log.w("SoulHook102", "AI history read failed: "
-                                + LocalChatHistory.failureFacts(error) + "; " + describe(error));
+                        final String detail = LocalChatHistory.failureFacts(error) + "; " + describe(error);
+                        android.util.Log.w("SoulHook102", "AI history read failed: " + detail);
                         DebugDiagnostics.failure("ai.history.failed", LocalChatHistory.failureFacts(error), error);
-                        MAIN.post(() -> fail("本地聊天读取或完整性核验失败，请稍后重新采集"));
+                        MAIN.post(() -> fail("本地聊天读取或完整性核验失败，请稍后重新采集\n[" + detail + "]"));
                     }
                 }, "NewSoul-AI-context");
                 worker.setDaemon(true); worker.start();
@@ -240,8 +240,9 @@ final class AiChatContext {
                         .getMethod("T", String.class, String.class, boolean.class, boolean.class, String.class)
                         .invoke(null, identity.target, null, false, true, null));
             } catch (Throwable error) {
-                android.util.Log.w("SoulHook102", "AI context start failed: " + describe(error));
-                fail("当前会话资料尚未就绪或宿主接口不兼容，请返回聊天后重试");
+                final String detail = describe(error);
+                android.util.Log.w("SoulHook102", "AI context start failed: " + detail);
+                fail("当前会话资料尚未就绪或宿主接口不兼容，请返回聊天后重试\n[" + detail + "]");
             }
         }
 
@@ -422,8 +423,9 @@ final class AiChatContext {
                 Snapshot snapshot = new Snapshot(identity, history.fingerprint, visibleFrame, context, limited);
                 completed = true; cleanup(); callback.onReady(snapshot);
             } catch (Exception error) {
-                android.util.Log.w("SoulHook102", "AI context finish failed: " + describe(error));
-                fail("聊天资料读取失败，请更新资料后重试");
+                final String detail = describe(error);
+                android.util.Log.w("SoulHook102", "AI context finish failed: " + detail);
+                fail("聊天资料读取失败，请更新资料后重试\n[" + detail + "]");
             }
         }
 
