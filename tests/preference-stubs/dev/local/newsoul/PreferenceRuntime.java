@@ -44,6 +44,10 @@ final class SquareCommentButton {
     static final String ENABLED = "square_show_comment_button";
     static void refresh() { PreferenceRuntime.hit("comment"); }
 }
+final class InlineReplyControls {
+    static final String ENABLED = "inline_reply_enabled";
+    static void refresh() { PreferenceRuntime.hit("inline"); }
+}
 final class ChatRecallControls {
     static final String ENABLED = "chat_anti_recall", STYLE = "chat_recall_style";
     static void refreshUi() { PreferenceRuntime.hit("recall"); }

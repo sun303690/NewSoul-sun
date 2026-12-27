@@ -63,6 +63,7 @@ final class ConfigDefaults {
         optional.put("ai_reply_enabled_v1",true);
         optional.put("ai_reply_auto_image_threshold_v1",0);
         optional.put("ai_reply_auto_suggestions_v1",false);
+        optional.put("inline_reply_enabled",false);
         optional.put("ai_reply_profile_v1","");
         optional.put("ai_reply_model_v1","");
         // Beautify (wallpapers, list text colors, bubble styles); 0 means "not set".

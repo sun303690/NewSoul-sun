@@ -59,6 +59,7 @@ public final class SoulHook extends XposedModule {
         MatchControls.install(this, param.getClassLoader());
         MatchGreetingControls.install(this, param.getClassLoader());
         SquareCommentButton.install(this, param.getClassLoader());
+        InlineReplyControls.install(this, param.getClassLoader());
         VsoulBridge.start(this, param);
         SoulUpdateControls.install(this, param.getClassLoader());
         TeenagePopupControls.install(this, param.getClassLoader());

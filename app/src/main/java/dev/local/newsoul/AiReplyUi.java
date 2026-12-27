@@ -225,6 +225,11 @@ final class AiReplyUi {
                 "在官方出现开场或复聊建议时请求当前模型\n会提供聊天资料、我的资料及按规则选中的图片\n候选需手动发送",
                 panel.foreground,panel.secondary);
         SettingsUi.bindAvailability(panel,automatic,AiOfficialSuggestionTrigger::ready);
+        SettingsUi.MenuSwitch inlineReply=SettingsUi.addSwitch(configuration,PluginPreferences.get(activity),
+                InlineReplyControls.ENABLED,"聊天文字下方「帮我回复」",
+                "在最后一条对方文字消息下显示卡片，点一下生成候选\n点候选只填入输入框，不自动发送",
+                panel.foreground,panel.secondary);
+        SettingsUi.bindAvailability(panel,inlineReply,()->InlineReplyControls.ready);
         TextView profile = settingsButton(panel, "我的资料", () -> showProfileEditor(activity, panel.dark));
         profile.setContentDescription("我的资料，点击编辑");
         TextView images = settingsButton(panel, "图片选择规则", () -> showImageSettings(activity, panel.dark));

@@ -27,6 +27,8 @@ allowed = {
     ('MatchControls.java', 'button.setBackground('), # host floating match button
     ('MatchGreetingControls.java', 'send.setBackground('), # host question footer send chip
     ('SquareCommentButton.java', 'button.setBackground('), # host square comment button
+    ('InlineReplyControls.java', 'card.setBackground('), # host inline reply card
+    ('InlineReplyControls.java', 'view.setBackground('), # host inline reply candidate chip
 }
 errors=[]
 for root in roots:
