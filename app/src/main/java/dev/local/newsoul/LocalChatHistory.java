@@ -64,16 +64,23 @@ final class LocalChatHistory {
         Object db;
         Method count;
         Method all;
+        boolean newNames = false;
         try {
-            db = type.getMethod("z").invoke(null);
-            count = type.getMethod("A", int.class, String.class);
-            all = type.getMethod("Z", int.class, String.class, String.class, long.class,
-                    int.class, int.class, List.class, boolean.class);
-        } catch (NoSuchMethodException oldNames) {
-            // Soul 6.47 renamed ChatDbManager helpers: z->A, count A->B, query Z->b0.
+            Method getter = type.getMethod("A");
+            newNames = java.lang.reflect.Modifier.isStatic(getter.getModifiers())
+                    && getter.getReturnType() == type;
+        } catch (NoSuchMethodException ignored) { }
+        if (newNames) {
+            // Soul 6.47 repurposed z() to an instance count method. The singleton is A(),
+            // the raw count is B(int,String) and the timeline query is b0(...).
             db = type.getMethod("A").invoke(null);
             count = type.getMethod("B", int.class, String.class);
             all = type.getMethod("b0", int.class, String.class, String.class, long.class,
+                    int.class, int.class, List.class, boolean.class);
+        } else {
+            db = type.getMethod("z").invoke(null);
+            count = type.getMethod("A", int.class, String.class);
+            all = type.getMethod("Z", int.class, String.class, String.class, long.class,
                     int.class, int.class, List.class, boolean.class);
         }
         final Object database = db;
