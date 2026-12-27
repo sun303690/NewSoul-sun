@@ -217,7 +217,8 @@ final class HostBindings {
             boolean legacy = legacyChat(loader);
             Class<?> fields = legacy ? fragmentType.getSuperclass() : fragmentType;
             userType = loader.loadClass(USER); conversationType = loader.loadClass(CONVERSATION);
-            peer = field(fields, legacy ? "D" : "L", String.class);
+            // Soul 6.47 keeps userIdEcpt in L and stores its decrypted plain peer id in M.
+            peer = field(fields, legacy ? "D" : uses647Bindings(loader) ? "M" : "L", String.class);
             sender = field(fields, legacy ? "I" : uses647Bindings(loader) ? "T"
                     : uses643Bindings(loader) ? "R" : "Q", senderType);
             user = field(fields, legacy ? "G" : uses647Bindings(loader) ? "P" : "O", userType);
