@@ -221,6 +221,8 @@ final class AiChatContext {
                             } catch (Exception error) { fail("本地聊天整理失败，请重新采集"); }
                         });
                     } catch (Throwable error) {
+                        android.util.Log.w("SoulHook102", "AI history read failed: "
+                                + LocalChatHistory.failureFacts(error) + "; " + describe(error));
                         DebugDiagnostics.failure("ai.history.failed", LocalChatHistory.failureFacts(error), error);
                         MAIN.post(() -> fail("本地聊天读取或完整性核验失败，请稍后重新采集"));
                     }
@@ -237,7 +239,10 @@ final class AiChatContext {
                         .loadClass("cn.soulapp.android.component.home.api.user.user.UserService")
                         .getMethod("T", String.class, String.class, boolean.class, boolean.class, String.class)
                         .invoke(null, identity.target, null, false, true, null));
-            } catch (Throwable error) { fail("当前会话资料尚未就绪或宿主接口不兼容，请返回聊天后重试"); }
+            } catch (Throwable error) {
+                android.util.Log.w("SoulHook102", "AI context start failed: " + describe(error));
+                fail("当前会话资料尚未就绪或宿主接口不兼容，请返回聊天后重试");
+            }
         }
 
         void requestSharedPosts() throws Exception {
@@ -372,6 +377,7 @@ final class AiChatContext {
 
         void timeout() {
             if (!live()) return;
+            android.util.Log.w("SoulHook102", "AI context timeout; pending=" + pending);
             if (pending.contains("history")) { fail("本地聊天读取超时，请稍后重试"); return; }
             try {
                 for (String key : new ArrayList<>(pending)) {
@@ -415,7 +421,10 @@ final class AiChatContext {
                 if (!identity.same(currentIdentity(activity))) { fail("账号或聊天对象已变化，请更新资料"); return; }
                 Snapshot snapshot = new Snapshot(identity, history.fingerprint, visibleFrame, context, limited);
                 completed = true; cleanup(); callback.onReady(snapshot);
-            } catch (Exception error) { fail("聊天资料读取失败，请更新资料后重试"); }
+            } catch (Exception error) {
+                android.util.Log.w("SoulHook102", "AI context finish failed: " + describe(error));
+                fail("聊天资料读取失败，请更新资料后重试");
+            }
         }
 
         void fail(String message) {
@@ -919,6 +928,16 @@ final class AiChatContext {
     private static void updateQuoteHash(MessageDigest digest, AiMessageContextRules.Quote quote) {
         updateHash(digest, quote == null ? "no_quote" : quote.state + ":" + quote.rawId);
     }
+    /** Short failure summary for the module log; never includes chat content. */
+    private static String describe(Throwable error) {
+        Throwable cause = error;
+        while (cause instanceof java.lang.reflect.InvocationTargetException && cause.getCause() != null)
+            cause = cause.getCause();
+        String message = cause.getMessage();
+        if (message != null && message.length() > 160) message = message.substring(0, 160);
+        return cause.getClass().getSimpleName() + (message == null ? "" : ": " + message);
+    }
+
     private static long number(Object value) { return ((Number) value).longValue(); }
     private static String required(Object value) {
         if (!(value instanceof String) || ((String) value).isEmpty() || value.equals("null"))

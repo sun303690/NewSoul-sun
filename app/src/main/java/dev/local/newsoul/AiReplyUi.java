@@ -640,6 +640,7 @@ final class AiReplyUi {
                     }
                 }
                 public void onError(String message) {
+                    android.util.Log.w("SoulHook102", "AI context update failed: " + message);
                     if(alive(token)) {
                         status.setText("读取失败 · 尚未请求 " + AiReplyConfig.selectedModel(activity).serviceName());
                         emptyState("暂时无法读取聊天", message + "\n请点击“更新资料”重试，读取成功后即可生成");
