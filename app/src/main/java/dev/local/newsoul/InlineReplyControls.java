@@ -50,6 +50,8 @@ final class InlineReplyControls {
             boolean legacy = HostBindings.legacyChat(loader);
             Class<?> holder = loader.loadClass(dual.getName() + (legacy ? "$e" : "$ViewHolder"));
             final Field itemView = holder.getField("itemView");
+            final Field timeField = holder.getDeclaredField("a");
+            timeField.setAccessible(true);
             Class<?> sendHolder = loader.loadClass(dual.getName() + (legacy ? "$d" : "$SendViewHolder"));
             Method bind = unique(dual, holder, im, int.class, List.class);
             module.hook(bind).setId("new-soul/inline-reply-row")
@@ -59,7 +61,10 @@ final class InlineReplyControls {
                         try {
                             Object holderObject = chain.getArg(0);
                             View row = (View) itemView.get(holderObject);
-                            if (row != null) afterBind(row, chain.getArg(1), sendHolder.isInstance(holderObject));
+                            Object timeObject = timeField.get(holderObject);
+                            if (row != null) afterBind(row, chain.getArg(1),
+                                    sendHolder.isInstance(holderObject),
+                                    timeObject instanceof View ? (View) timeObject : null);
                         } catch (Throwable error) { Log.w(TAG, "inline reply row", error); }
                         return result;
                     });
@@ -82,7 +87,7 @@ final class InlineReplyControls {
         return found;
     }
 
-    private static void afterBind(View row, Object message, boolean outgoing) {
+    private static void afterBind(View row, Object message, boolean outgoing, View timeView) {
         try {
             SharedPreferences prefs = PluginPreferences.get(row.getContext());
             String id = msgId(message);
@@ -100,6 +105,7 @@ final class InlineReplyControls {
                 STATES.put(row, state);
             }
             state.row = new WeakReference<>(row);
+            state.timeView = timeView;
             if (state.card == null || state.card.getParent() == null) attachCard(row, state);
             for (java.util.Map.Entry<View, RowState> entry : new ArrayList<>(STATES.entrySet())) {
                 if (entry.getKey() != row && entry.getValue().card != null)
@@ -159,14 +165,27 @@ final class InlineReplyControls {
         try {
             Field bottom = paramType.getField("bottomToBottom");
             View anchor = null;
-            for (int i = 0; i < parent.getChildCount(); i++) {
-                View child = parent.getChildAt(i);
-                if (child == bubble) continue;
-                ViewGroup.LayoutParams params = child.getLayoutParams();
+            // 1) 优先挂在行内时间 TextView 下面，避免卡片盖住时间
+            View timeView = state.timeView;
+            if (timeView != null && timeView != bubble && timeView.getParent() == parent
+                    && timeView.getId() != View.NO_ID) {
+                ViewGroup.LayoutParams timeParams = timeView.getLayoutParams();
                 try {
-                    Field top = params.getClass().getField("topToBottom");
-                    if (top.getInt(params) == bubble.getId()) { anchor = child; break; }
+                    timeParams.getClass().getField("bottomToBottom");
+                    anchor = timeView;
                 } catch (ReflectiveOperationException ignored) { }
+            }
+            // 2) 时间被脚注接管（每条消息显示时间）时，挂在脚注标签下面
+            if (anchor == null) {
+                for (int i = 0; i < parent.getChildCount(); i++) {
+                    View child = parent.getChildAt(i);
+                    if (child == bubble) continue;
+                    ViewGroup.LayoutParams params = child.getLayoutParams();
+                    try {
+                        Field top = params.getClass().getField("topToBottom");
+                        if (top.getInt(params) == bubble.getId()) { anchor = child; break; }
+                    } catch (ReflectiveOperationException ignored) { }
+                }
             }
             state.bubble = bubble;
             state.bubbleBottom = bottom.getInt(bubbleParams);
@@ -429,7 +448,7 @@ final class InlineReplyControls {
         LinearLayout card;
         LinearLayout list;
         TextView status, again;
-        View bubble, anchor;
+        View bubble, anchor, timeView;
         int bubbleBottom, anchorBottom;
         boolean dismissed, generating;
         int token;
