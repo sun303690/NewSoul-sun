@@ -105,11 +105,14 @@ final class InlineReplyControls {
                 STATES.put(row, state);
             }
             state.row = new WeakReference<>(row);
-            state.timeView = timeView;
             if (state.card == null || state.card.getParent() == null) attachCard(row, state);
             for (java.util.Map.Entry<View, RowState> entry : new ArrayList<>(STATES.entrySet())) {
                 if (entry.getKey() != row && entry.getValue().card != null)
                     detach(entry.getKey(), entry.getValue(), false);
+            }
+            if (state.card != null && !state.autoStarted) {
+                state.autoStarted = true;
+                startGenerate(row.getContext(), state);
             }
         } catch (Throwable error) { Log.w(TAG, "inline reply bind", error); }
     }
@@ -153,65 +156,49 @@ final class InlineReplyControls {
         return false;
     }
 
+    private static View byId(View root, String name) {
+        int id = root.getResources().getIdentifier(name, "id", SOUL);
+        return id == 0 ? null : root.findViewById(id);
+    }
+
     private static void attachCard(View row, RowState state) {
         Context context = row.getContext();
-        int bubbleId = row.getResources().getIdentifier("container", "id", SOUL);
-        View bubble = bubbleId == 0 ? null : row.findViewById(bubbleId);
-        if (bubble == null || !(bubble.getParent() instanceof ViewGroup)) return;
-        ViewGroup parent = (ViewGroup) bubble.getParent();
-        ViewGroup.LayoutParams bubbleParams = bubble.getLayoutParams();
-        Class<?> paramType = bubbleParams.getClass();
+        if (!(row instanceof ViewGroup)) return;
+        ViewGroup root = (ViewGroup) row;
+        View timestamp = byId(row, "timestamp");
+        View content = byId(row, "layout_content");
+        View anchor = null;
+        // 行根布局 ConstraintLayout(item_root) 里：timestamp 在气泡下方，
+        // 因此把卡片放在行根布局、锚在 timestamp 下面；时间隐藏时锚在 layout_content 下面。
+        if (timestamp != null && timestamp.getVisibility() == View.VISIBLE
+                && timestamp.getParent() == root) {
+            anchor = timestamp;
+        } else if (content != null && content.getParent() == root) {
+            anchor = content;
+        }
+        if (anchor == null) {
+            View bubble = byId(row, "container");
+            if (bubble == null || !(bubble.getParent() instanceof ViewGroup)) return;
+            root = (ViewGroup) bubble.getParent();
+            anchor = bubble;
+        }
+        if (anchor.getId() == View.NO_ID) anchor.setId(View.generateViewId());
+        ViewGroup.LayoutParams anchorParams = anchor.getLayoutParams();
+        Class<?> paramType = anchorParams.getClass();
         LinearLayout card = buildCard(context, state, row);
         try {
-            Field bottom = paramType.getField("bottomToBottom");
-            View anchor = null;
-            // 1) 优先挂在行内时间 TextView 下面，避免卡片盖住时间
-            View timeView = state.timeView;
-            if (timeView != null && timeView != bubble && timeView.getParent() == parent
-                    && timeView.getId() != View.NO_ID) {
-                ViewGroup.LayoutParams timeParams = timeView.getLayoutParams();
-                try {
-                    timeParams.getClass().getField("bottomToBottom");
-                    anchor = timeView;
-                } catch (ReflectiveOperationException ignored) { }
-            }
-            // 2) 时间被脚注接管（每条消息显示时间）时，挂在脚注标签下面
-            if (anchor == null) {
-                for (int i = 0; i < parent.getChildCount(); i++) {
-                    View child = parent.getChildAt(i);
-                    if (child == bubble) continue;
-                    ViewGroup.LayoutParams params = child.getLayoutParams();
-                    try {
-                        Field top = params.getClass().getField("topToBottom");
-                        if (top.getInt(params) == bubble.getId()) { anchor = child; break; }
-                    } catch (ReflectiveOperationException ignored) { }
-                }
-            }
-            state.bubble = bubble;
-            state.bubbleBottom = bottom.getInt(bubbleParams);
-            if (anchor != null) {
-                ViewGroup.LayoutParams anchorParams = anchor.getLayoutParams();
-                state.anchor = anchor;
-                state.anchorBottom = anchorParams.getClass().getField("bottomToBottom").getInt(anchorParams);
-                anchorParams.getClass().getField("bottomToBottom").setInt(anchorParams, -1);
-                anchor.setLayoutParams(anchorParams);
-            } else {
-                bottom.setInt(bubbleParams, -1);
-                bubble.setLayoutParams(bubbleParams);
-            }
-            int anchorId = anchor != null ? anchor.getId() : bubble.getId();
             ViewGroup.LayoutParams params = (ViewGroup.LayoutParams) paramType
                     .getConstructor(int.class, int.class).newInstance(0, -2);
-            paramType.getField("topToBottom").setInt(params, anchorId);
-            bottom.setInt(params, 0);
-            paramType.getField("startToStart").setInt(params, bubble.getId());
+            paramType.getField("topToBottom").setInt(params, anchor.getId());
+            paramType.getField("bottomToBottom").setInt(params, 0);
+            paramType.getField("startToStart").setInt(params, anchor.getId());
             paramType.getField("endToEnd").setInt(params, 0);
             if (params instanceof ViewGroup.MarginLayoutParams) {
                 ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) params;
                 margins.topMargin = dp(context, 6);
                 margins.bottomMargin = dp(context, 6);
             }
-            parent.addView(card, params);
+            root.addView(card, params);
             state.card = card;
         } catch (Throwable error) {
             Log.w(TAG, "inline reply attach failed", error);
@@ -295,22 +282,6 @@ final class InlineReplyControls {
         state.card = null;
         if (card != null && card.getParent() instanceof ViewGroup)
             ((ViewGroup) card.getParent()).removeView(card);
-        if (state.bubble != null) {
-            try {
-                ViewGroup.LayoutParams params = state.bubble.getLayoutParams();
-                params.getClass().getField("bottomToBottom").setInt(params, state.bubbleBottom);
-                state.bubble.setLayoutParams(params);
-            } catch (Throwable ignored) { }
-            state.bubble = null;
-        }
-        if (state.anchor != null) {
-            try {
-                ViewGroup.LayoutParams params = state.anchor.getLayoutParams();
-                params.getClass().getField("bottomToBottom").setInt(params, state.anchorBottom);
-                state.anchor.setLayoutParams(params);
-            } catch (Throwable ignored) { }
-            state.anchor = null;
-        }
         if (drop) STATES.remove(row);
     }
 
@@ -448,9 +419,7 @@ final class InlineReplyControls {
         LinearLayout card;
         LinearLayout list;
         TextView status, again;
-        View bubble, anchor, timeView;
-        int bubbleBottom, anchorBottom;
-        boolean dismissed, generating;
+        boolean dismissed, generating, autoStarted;
         int token;
         AiReplyClient.Cancellation cancel;
 
