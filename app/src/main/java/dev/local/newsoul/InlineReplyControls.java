@@ -7,6 +7,7 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
@@ -301,6 +302,7 @@ final class InlineReplyControls {
         AiChatContext.collect(activity, new AiChatContext.Callback() {
             @Override public void onReady(AiChatContext.Snapshot snapshot) {
                 if (token != state.token || state.dismissed) { state.generating = false; return; }
+                state.snapshot = snapshot;
                 state.status.setText("正在想回复…");
                 WORK.execute(() -> {
                     try {
@@ -338,24 +340,99 @@ final class InlineReplyControls {
         int shown = 0;
         for (final AiReplyRules.Candidate candidate : candidates) {
             if (shown++ >= 3) break;
-            TextView view = new TextView(activity);
-            view.setText(candidate.text);
-            view.setTextSize(14f);
-            view.setTextColor(0xff222233);
-            view.setPadding(dp(activity, 10), dp(activity, 8), dp(activity, 10), dp(activity, 8));
+            LinearLayout row = new LinearLayout(activity);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(activity, 10), dp(activity, 6), dp(activity, 6), dp(activity, 6));
             android.graphics.drawable.GradientDrawable background =
                     new android.graphics.drawable.GradientDrawable();
             background.setCornerRadius(dp(activity, 10));
             background.setColor(Color.WHITE);
-            view.setBackground(background);
+            row.setBackground(background);
+
+            TextView view = new TextView(activity);
+            view.setText(candidate.text);
+            view.setTextSize(14f);
+            view.setTextColor(0xff222233);
             view.setClickable(true);
+            view.setOnClickListener(v -> fillComposer(activity, candidate.text));
+            row.addView(view, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            TextView send = new TextView(activity);
+            send.setText("发送");
+            send.setTextSize(13f);
+            send.setTextColor(Color.WHITE);
+            send.setGravity(Gravity.CENTER);
+            send.setPadding(dp(activity, 12), dp(activity, 6), dp(activity, 12), dp(activity, 6));
+            android.graphics.drawable.GradientDrawable sendBackground =
+                    new android.graphics.drawable.GradientDrawable();
+            sendBackground.setCornerRadius(dp(activity, 14));
+            sendBackground.setColor(0xff7a5af8);
+            send.setBackground(sendBackground);
+            send.setClickable(true);
+            send.setOnClickListener(v -> sendCandidate(activity, state, candidate.text));
+            LinearLayout.LayoutParams sendParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            sendParams.leftMargin = dp(activity, 8);
+            row.addView(send, sendParams);
+
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             params.topMargin = dp(activity, 6);
-            view.setOnClickListener(v -> fillComposer(activity, candidate.text));
-            state.list.addView(view, params);
+            state.list.addView(row, params);
         }
         state.again.setVisibility(View.VISIBLE);
+    }
+
+    private static void sendCandidate(final Activity activity, final RowState state, final String text) {
+        if (state.sending) {
+            Toast.makeText(activity, "正在发送，请稍候", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final AiChatContext.Snapshot snapshot = state.snapshot;
+        final List<String> parts;
+        final AiReplySender sender;
+        try {
+            if (snapshot == null) throw new IllegalStateException("no_snapshot");
+            if (!AiChatContext.sameVisibleConversation(activity, snapshot))
+                throw new IllegalStateException("conversation_changed");
+            parts = AiSendRules.parts(text);
+            sender = new AiReplySender(activity, snapshot);
+        } catch (Exception error) {
+            Log.w(TAG, "inline reply send prepare failed: " + AiReplySender.failureCode(error));
+            Toast.makeText(activity, "发送准备失败，请重新生成后再发", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        state.sending = true;
+        if (state.status != null) {
+            state.status.setVisibility(View.VISIBLE);
+            state.status.setText("正在发送…");
+        }
+        new AiSendSequence(sender, new AiSendSequence.Clock() {
+            @Override public long now() { return SystemClock.uptimeMillis(); }
+            @Override public void later(Runnable action, long delay) { MAIN.postDelayed(action, delay); }
+        }, () -> !state.dismissed && state.card != null, new AiSendSequence.Listener() {
+            @Override public void progress(int index, int total) {
+                if (state.status != null) state.status.setText("正在发送 " + (index + 1) + " / " + total + "…");
+            }
+            @Override public void completed(int total) {
+                state.sending = false;
+                state.list.removeAllViews();
+                if (state.status != null) {
+                    state.status.setVisibility(View.VISIBLE);
+                    state.status.setText("已发送 " + total + " 条");
+                }
+                if (state.again != null) state.again.setVisibility(View.GONE);
+            }
+            @Override public void stopped(int confirmed, int total, String reason) {
+                state.sending = false;
+                Log.w(TAG, "inline reply send stopped: " + reason + "; confirmed=" + confirmed + "; total=" + total);
+                if (state.status != null) {
+                    state.status.setVisibility(View.VISIBLE);
+                    state.status.setText("发送未确认（已确认 " + confirmed + " / " + total + "），请核对聊天记录");
+                }
+            }
+        }, parts).start();
     }
 
     private static void fail(RowState state, String message) {
@@ -419,7 +496,8 @@ final class InlineReplyControls {
         LinearLayout card;
         LinearLayout list;
         TextView status, again;
-        boolean dismissed, generating, autoStarted;
+        boolean dismissed, generating, autoStarted, sending;
+        AiChatContext.Snapshot snapshot;
         int token;
         AiReplyClient.Cancellation cancel;
 

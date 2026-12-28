@@ -29,6 +29,8 @@ allowed = {
     ('SquareCommentButton.java', 'button.setBackground('), # host square comment button
     ('InlineReplyControls.java', 'card.setBackground('), # host inline reply card
     ('InlineReplyControls.java', 'view.setBackground('), # host inline reply candidate chip
+    ('InlineReplyControls.java', 'row.setBackground('), # host inline reply candidate row
+    ('InlineReplyControls.java', 'send.setBackground('), # host inline reply send chip
 }
 errors=[]
 for root in roots:
